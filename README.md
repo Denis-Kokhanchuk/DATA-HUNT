@@ -1,26 +1,17 @@
-# SHADOW TRACE
-A browser SQL detective game. All characters and events are fictional.
+Your mission
+A string of incidents has hit archives and businesses. You are the investigator. Use SQL to find:
 
-## Publish on GitHub Pages
-1. On github.com choose **New repository**. A free account needs it to be **Public** for Pages.
-2. Unzip the package. In that folder run (this includes the hidden `.github` folder):
+1. The name of the hacker group.
+2. The full name of its founder.
 
-       git init -b main
-       git add .
-       git commit -m "SHADOW TRACE"
-       git remote add origin https://github.com/YOUR_NAME/YOUR_REPO.git
-       git push -u origin main
+How to investigate
+Read your cases and work through them in order:
+SELECT case_code, title, briefing, objective FROM investigation_cases;
+Explore the tables on the left. Click a table to see its fields.
+Follow the clues across incidents, witnesses, suspects, documents and aliases. Connect tables with JOIN.
+Check every claim. There are false leads: a rumor, a repost or a single mention is not proof. Look for several independent verified records.
+Write your findings in the Notebook. It saves automatically in this browser.
+When you are sure, open Final report and enter both answers.
+Tips: Ctrl+Enter runs a query. Enter or Tab accepts a word suggestion. Drag the dividers to resize panels, or use Full screen for wide results.
 
-3. In the repository open **Settings → Pages** and set **Source** to **GitHub Actions**.
-4. Open **Actions → Deploy → Run workflow**. When it turns green, the site is at `https://YOUR_NAME.github.io/YOUR_REPO/`.
-
-## Run locally
-Needs Node 18+ and Python 3: `npm ci`, `npm run build`, `npm start`, then open http://localhost:8000.
-`npm test` also needs `pip install playwright` and `playwright install chromium`.
-
-## Editing content
-`python3 build.py` (needs `pip install reportlab`) rebuilds the database, guides and offline ZIP from `private/`.
-
-## Spoilers
-The site checks answers against a salted hash, so no answer key is shipped. The evidence itself is necessarily in the database, and a public repository exposes the source data to anyone who reads it.
-# DATA-HUNT
+All people and events in this game are fictional
