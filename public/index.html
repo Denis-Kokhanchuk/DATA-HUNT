@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHADOW TRACE</title>
+<style>
+:root{color-scheme:dark;--l:#2a3342;--a:#e0a84e}*{box-sizing:border-box}body{margin:0;background:#0b0e13;color:#d8dee9;font:14px system-ui}
+header{display:flex;gap:14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--l)}h1{margin:0;font:700 18px Georgia;letter-spacing:4px;color:var(--a);flex:1}
+main{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;height:calc(100vh - 58px)}main>section{overflow:auto;padding:12px;border-right:1px solid var(--l)}
+button,input,select,textarea{font:inherit;color:inherit;background:#161c26;border:1px solid var(--l);border-radius:4px;padding:6px 10px}button{cursor:pointer}a{color:var(--a)}
+summary{cursor:pointer;padding:3px 0}.c{font:12px monospace;padding-left:14px}.pk{color:var(--a)}.fk{color:#6cc3d5}
+#ed{position:relative;height:210px;border:1px solid var(--l);background:#10151e}#ed>*{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:10px;font:13px/1.5 monospace;white-space:pre-wrap;word-wrap:break-word;overflow:auto;border:0;background:none}
+#sql{color:transparent;caret-color:#fff;resize:none}.k{color:var(--a)}.s{color:#9ccc7a}.n{color:#6cc3d5}.m{color:#778}
+table{border-collapse:collapse;margin:8px 0;font-size:12px}td,th{border:1px solid var(--l);padding:4px 8px;text-align:left;vertical-align:top}
+#err{color:#ff7b7b}#note{width:100%;height:55vh;background:repeating-linear-gradient(#1b1a16 0 23px,#38342a 23px 24px);line-height:24px;background-attachment:local;font-family:Georgia}
+dialog{background:#121823;color:inherit;border:1px solid var(--a);max-width:620px}dialog input{width:100%;margin:4px 0}
+@media(max-width:900px){main{display:flex;flex-direction:column;height:auto}main>section:nth-child(2){order:-1}}
+</style>
+<header><h1>SHADOW TRACE</h1><button onclick="cases.showModal()">Case files</button><button onclick="final.showModal()">Final report</button><a href="shadow-trace-offline.zip" download>Download game</a></header>
+<main><section><h3>Database</h3><div id="db">Loading…</div></section>
+<section><div id="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="sql" spellcheck="false" aria-label="SQL editor">SELECT case_code, title, objective FROM investigation_cases;</textarea></div>
+<p><button id="run" disabled>Run (Ctrl+Enter)</button> <button id="clr">Clear</button> <span id="info"></span></p><div id="err" role="alert"></div><div id="out" style="overflow:auto"></div></section>
+<section><h3>Notebook</h3><select id="pg" aria-label="Page"></select> <button id="add">New</button> <button id="del">Delete</button><p><input id="ttl" aria-label="Page title" style="width:100%"><textarea id="note" aria-label="Note"></textarea></section></main>
+<dialog id="cases"><h2>The investigation</h2><p>A string of incidents has hit archives and businesses. Somewhere behind them is a hacker group. Work through the cases, test every rumor, then name the group and its founder. All people and events are fictional.</p><div id="cl"></div><p>Optional expert challenge: trace money through several accounts with a recursive CTE.<form method="dialog"><button>Close</button></form></dialog>
+<dialog id="final"><h2>Final report</h2><input id="g" placeholder="Hacker group name"><input id="f" placeholder="Founder’s full name"><p id="res" role="status"></p><button id="sub">Submit</button> <button onclick="final.close()">Close</button></dialog>
+<link rel="icon" href="data:,"><script src="sql-wasm.js"></script><script>
+const $=id=>document.getElementById(id),E=s=>String(s??'NULL').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
+const paint=()=>{$('hl').innerHTML=$('sql').value.split(/(--.*|'(?:[^']|'')*'?|\b(?:select|from|where|join|left|inner|on|using|group|by|order|having|limit|with|recursive|as|and|or|not|in|like|over|partition|union|distinct|case|when|then|else|end|is|null|desc|asc|exists)\b|\b\d+\b)/i).map((t,i)=>i%2?`<span class="${t[0]=='-'?'m':t[0]=="'"?'s':/^\d/.test(t)?'n':'k'}">${E(t)}</span>`:E(t)).join('')+'\n'};
+$('sql').oninput=paint;$('sql').onscroll=()=>$('hl').scrollTop=$('sql').scrollTop;paint();
+let db;const q=s=>db.exec(s)[0]?.values||[];
+initSqlJs({locateFile:f=>f}).then(async S=>{const r=await fetch('shadow_trace.db');if(!r.ok)throw Error('Database download failed');db=new S.Database(new Uint8Array(await r.arrayBuffer()));
+$('db').innerHTML=q("select name from sqlite_master where type='table' order by name").map(([t])=>{const fk=Object.fromEntries(q(`pragma foreign_key_list(${t})`).map(r=>[r[3],r[2]+'.'+r[4]]));return`<details><summary>${t}</summary>${q(`pragma table_info(${t})`).map(c=>`<div class="c">${c[5]?'<b class="pk">PK</b> ':''}${fk[c[1]]?'<b class="fk">FK</b> ':''}${c[1]} <i>${c[2]}</i>${fk[c[1]]?' → '+fk[c[1]]:''}</div>`).join('')}</details>`}).join('');
+$('cl').innerHTML=q('select case_code,title,difficulty,briefing,objective from investigation_cases').map(c=>`<details><summary>${E(c[0])} · ${E(c[1])} (${E(c[2])})</summary><p>${E(c[3])}<p><b>Objective:</b> ${E(c[4])}</details>`).join('');
+q('pragma query_only=1');$('run').disabled=false}).catch(e=>$('err').textContent='Could not load the database: '+e.message);
+function run(){if(!db)return;$('err').textContent='';$('out').innerHTML='';$('info').textContent='';try{const r=db.exec($('sql').value);$('info').textContent=r.length?r.map(x=>x.values.length+' rows').join(', '):'Query ran. No rows returned.';$('out').innerHTML=r.map(x=>`<table><tr>${x.columns.map(c=>`<th>${E(c)}`).join('')}</tr>${x.values.slice(0,500).map(v=>`<tr>${v.map(c=>`<td>${E(c)}`).join('')}</tr>`).join('')}</table>${x.values.length>500?'Showing the first 500 rows.':''}`).join('')}catch(e){$('err').textContent='SQL error: '+e.message}}
+$('run').onclick=run;$('clr').onclick=()=>{$('sql').value='';$('out').innerHTML=$('err').textContent=$('info').textContent='';paint()};$('sql').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key=='Enter')run()};
+let N;try{N=JSON.parse(localStorage.st)}catch{}N=N?.p?.length?N:{p:[{t:'Page 1',b:''}],i:0};
+const save=()=>{try{localStorage.st=JSON.stringify(N)}catch{$('err').textContent='Notes could not be saved in this browser.'}};
+const list=()=>{$('pg').innerHTML=N.p.map((p,i)=>`<option value="${i}">${E(p.t||'Untitled')}`).join('');$('pg').value=N.i};
+const show=()=>{list();$('ttl').value=N.p[N.i].t;$('note').value=N.p[N.i].b};show();
+$('pg').onchange=()=>{N.i=+$('pg').value;save();show()};$('add').onclick=()=>{N.i=N.p.push({t:'Page '+(N.p.length+1),b:''})-1;save();show()};
+$('ttl').oninput=()=>{N.p[N.i].t=$('ttl').value;save();list()};$('note').oninput=()=>{N.p[N.i].b=$('note').value;save()};
+let armed;$('del').onclick=()=>{if(!armed){$('del').textContent='Confirm delete';armed=setTimeout(()=>{armed=0;$('del').textContent='Delete'},3000);return}clearTimeout(armed);armed=0;$('del').textContent='Delete';N.p.splice(N.i,1);if(!N.p.length)N.p=[{t:'Page 1',b:''}];N.i=0;save();show()};
+$('sub').onclick=async()=>{try{const n=id=>$(id).value.trim().replace(/\s+/g,' ').toLowerCase(),b=x=>new TextEncoder().encode(x),v=await(await fetch('verify.json')).json();const key=await crypto.subtle.importKey('raw',b(n('g')+'|'+n('f')),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b(v.salt),iterations:200000},key,256);const ok=[...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('')===v.hash;$('res').innerHTML=ok?'<h2 style="color:var(--a)">CASE SOLVED — CONGRATULATIONS!</h2>You have successfully completed SHADOW TRACE.':'Not confirmed. Check spelling, use the founder’s full name, and support each answer with independent verified records.'}catch{$('res').textContent='Verification is unavailable. Open the site over HTTPS or localhost.'}};
+</script></html>

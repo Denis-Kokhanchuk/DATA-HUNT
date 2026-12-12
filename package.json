@@ -1,0 +1,1 @@
+{"name":"shadow-trace","version":"1.0.0","private":true,"scripts":{"build":"node build.mjs","start":"python3 -m http.server 8000 -d dist","test":"python3 tests/audit.py && npm run build && python3 tests/e2e.py"},"dependencies":{"sql.js":"1.10.3"}}
