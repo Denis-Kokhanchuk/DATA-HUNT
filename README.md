@@ -23,3 +23,4 @@ Needs Node 18+ and Python 3: `npm ci`, `npm run build`, `npm start`, then open h
 
 ## Spoilers
 The site checks answers against a salted hash, so no answer key is shipped. The evidence itself is necessarily in the database, and a public repository exposes the source data to anyone who reads it.
+# DATA-HUNT
