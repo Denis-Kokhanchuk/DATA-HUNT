@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHADOW TRACE</title>
+<style>
+:root{color-scheme:dark;--l:#2a3342;--a:#e0a84e}*{box-sizing:border-box}body{margin:0;background:#0b0e13;color:#d8dee9;font:14px system-ui}
+header{display:flex;gap:14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--l)}h1{margin:0;font:700 18px Georgia;letter-spacing:4px;color:var(--a);flex:1}
+main{display:grid;grid-template-columns:var(--L,260px) 7px minmax(0,1fr) 7px var(--R,300px);height:calc(100vh - 58px)}main>section{overflow:auto;padding:12px;border-right:1px solid var(--l)}
+button,input,select,textarea{font:inherit;color:inherit;background:#161c26;border:1px solid var(--l);border-radius:4px;padding:6px 10px}button{cursor:pointer}a{color:var(--a)}
+summary{cursor:pointer;padding:3px 0}.c{font:12px monospace;padding-left:14px}.pk{color:var(--a)}.fk{color:#6cc3d5}
+#ed{position:relative;height:210px;border:1px solid var(--l);background:#10151e}#ed>*{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:10px;font:13px/1.5 monospace;white-space:pre-wrap;word-wrap:break-word;overflow:auto;border:0;background:none}
+#sql{color:transparent;caret-color:#fff;resize:none}.k{color:var(--a)}.s{color:#9ccc7a}.n{color:#6cc3d5}.m{color:#778}
+table{border-collapse:collapse;margin:8px 0;font-size:12px}td,th{border:1px solid var(--l);padding:4px 8px;text-align:left;vertical-align:top}
+#err{color:#ff7b7b}#note{width:100%;height:55vh;background:repeating-linear-gradient(#1b1a16 0 23px,#38342a 23px 24px);line-height:24px;background-attachment:local;font-family:Georgia}
+dialog{background:#121823;color:inherit;border:1px solid var(--a);max-width:620px}dialog input{width:100%;margin:4px 0}
+.split{cursor:col-resize;background:var(--l);touch-action:none}.split:hover{background:var(--a)}#hs{height:7px;cursor:row-resize;margin-top:2px}
+#mid.full{position:fixed;inset:0;background:#0b0e13;z-index:5}
+@media(max-width:900px){.split[data-v]{display:none}main{display:flex;flex-direction:column;height:auto}#mid{order:-1}}
+#ac{position:fixed;z-index:10;background:#161c26;border:1px solid var(--a);border-radius:4px;font:13px monospace;min-width:170px}
+#ac div{padding:3px 10px;cursor:pointer}#ac div.on{background:var(--a);color:#000}
+</style>
+<header><h1>SHADOW TRACE</h1><button onclick="final.showModal()">Final report</button></header>
+<main><section><h3>Database</h3><div id="db">Loading…</div></section>
+<div class="split" data-v="L" title="Drag to resize"></div>
+<section id="mid"><div id="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="sql" spellcheck="false" aria-label="SQL editor">SELECT case_code, title, objective FROM investigation_cases;</textarea></div><div class="split" id="hs" title="Drag to resize"></div>
+<p><button id="run" disabled>Run (Ctrl+Enter)</button> <button id="clr">Clear</button> <button id="full">Full screen</button> <span id="info"></span></p><div id="err" role="alert"></div><div id="out" style="overflow:auto"></div></section>
+<div class="split" data-v="R" title="Drag to resize"></div>
+<section><h3>Notebook</h3><select id="pg" aria-label="Page"></select> <button id="add">New</button> <button id="del">Delete</button><p><input id="ttl" aria-label="Page title" style="width:100%"><textarea id="note" aria-label="Note"></textarea></section></main>
+<dialog id="final"><h2>Final report</h2><input id="g" placeholder="Hacker group name"><input id="f" placeholder="Founder’s full name"><p id="res" role="status"></p><button id="sub">Submit</button> <button onclick="final.close()">Close</button></dialog>
+<link rel="icon" href="data:,"><script src="sql-wasm.js"></script><script>
+const $=id=>document.getElementById(id),E=s=>String(s??'NULL').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
+const paint=()=>{$('hl').innerHTML=$('sql').value.split(/(--.*|'(?:[^']|'')*'?|\b(?:select|from|where|join|left|inner|on|using|group|by|order|having|limit|with|recursive|as|and|or|not|in|like|over|partition|union|distinct|case|when|then|else|end|is|null|desc|asc|exists)\b|\b\d+\b)/i).map((t,i)=>i%2?`<span class="${t[0]=='-'?'m':t[0]=="'"?'s':/^\d/.test(t)?'n':'k'}">${E(t)}</span>`:E(t)).join('')+'\n'};
+$('sql').oninput=paint;$('sql').onscroll=()=>$('hl').scrollTop=$('sql').scrollTop;paint();
+let db;const q=s=>db.exec(s)[0]?.values||[];
+initSqlJs({locateFile:f=>f}).then(async S=>{const r=await fetch('shadow_trace.db');if(!r.ok)throw Error('Database download failed');db=new S.Database(new Uint8Array(await r.arrayBuffer()));
+$('db').innerHTML=q("select name from sqlite_master where type='table' order by name").map(([t])=>`<details><summary>${t}</summary>${q(`pragma table_info(${t})`).map(c=>`<div class="c">${E(c[1])}</div>`).join('')}</details>`).join('');
+q('pragma query_only=1');$('run').disabled=false}).catch(e=>$('err').textContent='Could not load the database: '+e.message);
+function run(){if(!db)return;$('err').textContent='';$('out').innerHTML='';$('info').textContent='';try{const r=db.exec($('sql').value);$('info').textContent=r.length?r.map(x=>x.values.length+' rows').join(', '):'Query ran. No rows returned.';$('out').innerHTML=r.map(x=>`<table><tr>${x.columns.map(c=>`<th>${E(c)}`).join('')}</tr>${x.values.slice(0,500).map(v=>`<tr>${v.map(c=>`<td>${E(c)}`).join('')}</tr>`).join('')}</table>${x.values.length>500?'Showing the first 500 rows.':''}`).join('')}catch(e){$('err').textContent='SQL error: '+e.message}}
+$('run').onclick=run;$('clr').onclick=()=>{$('sql').value='';$('out').innerHTML=$('err').textContent=$('info').textContent='';paint()};$('sql').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key=='Enter')run()};
+let N;try{N=JSON.parse(localStorage.st)}catch{}N=N?.p?.length?N:{p:[{t:'Page 1',b:''}],i:0};
+const save=()=>{try{localStorage.st=JSON.stringify(N)}catch{$('err').textContent='Notes could not be saved in this browser.'}};
+const list=()=>{$('pg').innerHTML=N.p.map((p,i)=>`<option value="${i}">${E(p.t||'Untitled')}`).join('');$('pg').value=N.i};
+const show=()=>{list();$('ttl').value=N.p[N.i].t;$('note').value=N.p[N.i].b};show();
+$('pg').onchange=()=>{N.i=+$('pg').value;save();show()};$('add').onclick=()=>{N.i=N.p.push({t:'Page '+(N.p.length+1),b:''})-1;save();show()};
+$('ttl').oninput=()=>{N.p[N.i].t=$('ttl').value;save();list()};$('note').oninput=()=>{N.p[N.i].b=$('note').value;save()};
+let armed;$('del').onclick=()=>{if(!armed){$('del').textContent='Confirm delete';armed=setTimeout(()=>{armed=0;$('del').textContent='Delete'},3000);return}clearTimeout(armed);armed=0;$('del').textContent='Delete';N.p.splice(N.i,1);if(!N.p.length)N.p=[{t:'Page 1',b:''}];N.i=0;save();show()};
+$('sub').onclick=async()=>{try{const n=id=>$(id).value.trim().replace(/\s+/g,' ').toLowerCase(),b=x=>new TextEncoder().encode(x),v=await(await fetch('verify.json')).json();const key=await crypto.subtle.importKey('raw',b(n('g')+'|'+n('f')),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b(v.salt),iterations:200000},key,256);const ok=[...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('')===v.hash;$('res').innerHTML=ok?'<h2 style="color:var(--a)">CASE SOLVED — CONGRATULATIONS!</h2>You have successfully completed SHADOW TRACE.':'Not confirmed. Check spelling, use the founder’s full name, and support each answer with independent verified records.'}catch{$('res').textContent='Verification is unavailable. Open the site over HTTPS or localhost.'}};
+document.querySelectorAll('.split').forEach(h=>h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);const v=h.dataset.v,top=$('ed').getBoundingClientRect().top;
+h.onpointermove=m=>{if(v){const w=v=='L'?m.clientX:innerWidth-m.clientX;document.documentElement.style.setProperty('--'+v,Math.max(150,Math.min(w,innerWidth*.45))+'px')}else $('ed').style.height=Math.max(80,m.clientY-top)+'px'};
+h.onlostpointercapture=()=>h.onpointermove=null});
+const full=on=>{$('mid').classList.toggle('full',on);$('full').textContent=on?'Exit full screen':'Full screen'};
+$('full').onclick=()=>full(!$('mid').classList.contains('full'));addEventListener('keydown',e=>{if(e.key=='Escape')full(false)});
+const ac=document.body.appendChild(Object.assign(document.createElement('div'),{id:'ac',hidden:true}));
+const KW='SELECT FROM WHERE JOIN LEFT INNER ON USING GROUP BY ORDER HAVING LIMIT OFFSET WITH RECURSIVE AS AND OR NOT IN IS NULL LIKE BETWEEN EXISTS DISTINCT UNION ALL ASC DESC CASE WHEN THEN ELSE END OVER PARTITION COUNT SUM AVG MIN MAX ROUND COALESCE LOWER UPPER LENGTH SUBSTR DATE DATETIME STRFTIME RANK DENSE_RANK ROW_NUMBER LAG LEAD'.split(' ');
+let words,items=[],sel=0,word='';
+const close=()=>{ac.hidden=true};
+const draw=()=>{ac.innerHTML=items.map((w,i)=>`<div class="${i==sel?'on':''}" data-i="${i}">${E(w)}</div>`).join('')};
+const pick=i=>{const t=$('sql'),end=t.selectionStart,w=items[i],low=KW.includes(w)&&word===word.toLowerCase();t.setRangeText(low?w.toLowerCase():w,end-word.length,end,'end');paint();close();t.focus()};
+const suggest=()=>{const t=$('sql'),before=t.value.slice(0,t.selectionStart),m=before.match(/[A-Za-z_]\w*$/);
+if(!m||!db||(before.split("'").length%2==0)||/--[^\n]*$/.test(before))return close();
+if(!words){const tb=q("select name from sqlite_master where type='table'").flat();words=[...new Set([...KW,...tb,...tb.flatMap(n=>q(`pragma table_info(${n})`).map(c=>c[1]))])]}
+word=m[0];const l=word.toLowerCase();items=words.filter(w=>w.toLowerCase().startsWith(l)).slice(0,8);
+if(!items.length||items.some(w=>w.toLowerCase()==l))return close();
+sel=0;draw();ac.hidden=false;
+const c=$('hl').cloneNode(false);c.removeAttribute('id');c.style.cssText='visibility:hidden';c.textContent=before;const mark=c.appendChild(document.createElement('span'));mark.textContent='|';$('ed').appendChild(c);c.scrollTop=t.scrollTop;
+const r=mark.getBoundingClientRect();c.remove();ac.style.left=Math.min(r.left,innerWidth-ac.offsetWidth-8)+'px';ac.style.top=(r.bottom+ac.offsetHeight>innerHeight?r.top-ac.offsetHeight:r.bottom+2)+'px'};
+$('sql').addEventListener('input',suggest);
+$('sql').addEventListener('keydown',e=>{if(ac.hidden)return;if(e.ctrlKey||e.metaKey)return close();
+if(e.key=='ArrowDown'||e.key=='ArrowUp'){sel=(sel+(e.key=='ArrowDown'?1:items.length-1))%items.length;draw()}else if(e.key=='Enter'||e.key=='Tab')pick(sel);else if(e.key=='Escape'){close();e.stopPropagation()}else{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))close();return}e.preventDefault()});
+ac.onmousedown=e=>{e.preventDefault();if(e.target.dataset.i)pick(+e.target.dataset.i)};
+$('sql').addEventListener('blur',close);$('sql').addEventListener('click',close);$('sql').addEventListener('scroll',close);$('clr').addEventListener('click',close);
+</script></html>
