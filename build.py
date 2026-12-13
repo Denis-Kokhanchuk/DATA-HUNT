@@ -64,6 +64,18 @@ c.execute("update persons set notes='Appears in several case records.' where not
 c.execute("update evidence set classification='hypothesis' where classification='false_lead'")
 c.execute("update phone_calls set case_note='Public event logistics.' where case_note like '%false lead%'")
 c.execute("update social_profiles set notes='Public profile.' where notes like '%false%lead%'")
+def patch(t,col,key,val,text): c.execute(f'update {t} set {col}=? where {key}=?',(text,val))
+for ref,text in {'DOC-004':'Uses NC as shorthand for network check in one context.','DOC-011':'A verified archive copy preserves a group label. See the document mentions for the indexed text.','DOC-014':'Early project record that identifies the originator of the initial research circle.','DOC-015':'Meeting notes that record the project initiator, held in a separate custody chain.','DOC-018':'A verified historical index that references a group label.','DOC-021':'Founding memorandum identifying a single originator of an early research circle.'}.items(): patch('documents','summary','doc_ref',ref,text)
+for i,text in {19:'The earliest verified memorandum identifies a single originator.',22:'Three preserved records independently support the same group label.',23:'Two separate founding-era records identify the same originator.',7:'In this memo NC means network check.'}.items(): patch('evidence','description','evidence_id',i,text)
+for i,text in {4:'The abbreviation NC is ambiguous in this memo and cannot identify the group.',10:'Two independent archival references preserve the same group label.',11:'Early records point to a single originator and connect the initials C.V. to that person.'}.items(): patch('reports','finding_summary','case_id',i,text)
+c.execute("update document_mentions set mention_text='listed person' where entity_type='person'")
+for (t,) in c.execute("select name from sqlite_master where type='table'").fetchall():
+    for col in [r[1] for r in c.execute(f'pragma table_info({t})') if r[2].upper().startswith('TEXT')]:
+        for rid,v in c.execute(f'select rowid,{col} from {t} where {col} is not null').fetchall():
+            n=re.sub(r'\bIB\b','NC',v).replace('internal bulletin','network check')
+            n=re.sub(r' in the (fictional )?(game|case) narrative','',n)
+            if not (t=='persons' and col!='notes') and not (t=='document_mentions' and col=='mention_text'): n=n.replace('Corin Adair Voss','one individual').replace('NullCourier','a group label')
+            if n!=v: c.execute(f'update {t} set {col}=? where rowid=?',(n,rid))
 c.commit();assert not c.execute('pragma foreign_key_check').fetchall()
 open('public/shadow_trace.sql','w',encoding='utf8').write('\n'.join(c.iterdump()));c.close()
 G={'BEGINNER_GUIDE.md':"# Beginner guide\n1. Read `investigation_cases` in case order.\n2. For each case, follow `incidents`, then `witnesses`, `suspects`, `documents`.\n3. Join `document_mentions` to `documents`; trust verified originals over reposts.\n4. A suspect marked cleared, or a single rumor, is not proof.\n5. Confirm every conclusion with independent sources.\n\n    SELECT case_code,title,objective FROM investigation_cases;\n",

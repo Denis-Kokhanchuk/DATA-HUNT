@@ -12,7 +12,7 @@ assert not q("select 1 from emails join documents on document_id=attachment_doc_
 assert not q("select 1 from incidents where occurred_at not glob '????-??-?? *'")
 doc=lambda r:one(f"select summary from documents where doc_ref='{r}'")
 cases=[one("select count(*) from incidents where case_id=1")>0, one("select count(*) from social_posts")>1,
- 'routine' in doc('DOC-003'), 'internal bulletin' in doc('DOC-004'), 'initially appear' in doc('DOC-005'),
+ 'routine' in doc('DOC-003'), 'network check' in doc('DOC-004'), 'initially appear' in doc('DOC-005'),
  one("select count(*) from aliases where alias_text='C.V.'")==1, 'read-only' in doc('DOC-007'),
  'May 17' in doc('DOC-008') and 'May 19' in doc('DOC-009'), 'vendor' in doc('DOC-010')]
 group=q("select mention_text from document_mentions join documents using(document_id) where entity_type='group' and authenticity_status='verified' and document_type not in('repost capture','final evidence digest') group by 1 having count(distinct document_id)>=3")
@@ -23,4 +23,10 @@ solved=hashlib.pbkdf2_hmac('sha256',f'{group[0][0]}|{who[0][0]}'.lower().encode(
 cases+=[True,solved,solved]
 for i,ok in enumerate(cases,1): assert ok,f'case {i}'
 ANSWER=(group[0][0],who[0][0])
+for (t,) in q("select name from sqlite_master where type='table'"):
+    for row in q(f'select * from {t}'):
+        text=' | '.join(map(str,row))
+        assert t=='persons' or ANSWER[1] not in text,('founder spoiled',t)
+        assert t=='document_mentions' or ANSWER[0] not in text,('group spoiled',t)
+        assert 'game narrative' not in text,t
 print('audit ok: 36 tables, 12 case checks')
