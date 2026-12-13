@@ -1,17 +1,16 @@
-Your mission
-A string of incidents has hit archives and businesses. You are the investigator. Use SQL to find:
+# SHADOW TRACE
+A browser SQL detective game. All characters and events are fictional.
 
-1. The name of the hacker group.
-2. The full name of its founder.
+Play: https://denis-kokhanchuk.github.io/DATA-HUNT/
 
-How to investigate
-Read your cases and work through them in order:
-SELECT case_code, title, briefing, objective FROM investigation_cases;
-Explore the tables on the left. Click a table to see its fields.
-Follow the clues across incidents, witnesses, suspects, documents and aliases. Connect tables with JOIN.
-Check every claim. There are false leads: a rumor, a repost or a single mention is not proof. Look for several independent verified records.
-Write your findings in the Notebook. It saves automatically in this browser.
-When you are sure, open Final report and enter both answers.
-Tips: Ctrl+Enter runs a query. Enter or Tab accepts a word suggestion. Drag the dividers to resize panels, or use Full screen for wide results.
+**Story:** on 17 May 2025, around 23:40, the Harbor Archive was breached. Find the hacker group’s name and its founder’s full name.
 
-All people and events in this game are fictional
+## Deploy
+Push to `main`. In **Settings → Pages**, set **Source** to **GitHub Actions**.
+
+## Run locally
+Node 18+ and Python 3: `npm ci`, `npm run build`, `npm start`, then open http://localhost:8000.
+
+`python3 build.py` (needs `pip install reportlab`) rebuilds the database. `npm test` also needs Playwright.
+
+**Spoiler warning:** `build.py` and `tests/` reveal the solution.

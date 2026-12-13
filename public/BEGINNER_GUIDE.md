@@ -1,8 +1,3 @@
 # Beginner guide
-1. Read `investigation_cases` in case order.
-2. For each case, follow `incidents`, then `witnesses`, `suspects`, `documents`.
-3. Join `document_mentions` to `documents`; trust verified originals over reposts.
-4. A suspect marked cleared, or a single rumor, is not proof.
-5. Confirm every conclusion with independent sources.
-
-    SELECT case_code,title,objective FROM investigation_cases;
+Story: on 17 May 2025, around 23:40, the Harbor Archive was breached. That is all you know. Find the hacker group’s name and its founder’s full name.
+Start with the incident record, then ask who saw it. Every record points to the next one.

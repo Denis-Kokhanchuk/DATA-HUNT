@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHADOW TRACE</title>
 <style>
 :root{color-scheme:dark;--l:#2a3342;--a:#e0a84e}*{box-sizing:border-box}body{margin:0;background:#0b0e13;color:#d8dee9;font:14px system-ui}
-header{display:flex;gap:14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--l)}h1{margin:0;font:700 18px Georgia;letter-spacing:4px;color:var(--a);flex:1}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--l)}h1{margin:0;font:700 18px Georgia;letter-spacing:4px;color:var(--a);flex:1}
 main{display:grid;grid-template-columns:var(--L,260px) 7px minmax(0,1fr) 7px var(--R,300px);height:calc(100vh - 58px)}main>section{overflow:auto;padding:12px;border-right:1px solid var(--l)}
 button,input,select,textarea{font:inherit;color:inherit;background:#161c26;border:1px solid var(--l);border-radius:4px;padding:6px 10px}button{cursor:pointer}a{color:var(--a)}
 summary{cursor:pointer;padding:3px 0}.c{font:12px monospace;padding-left:14px}.pk{color:var(--a)}.fk{color:#6cc3d5}
@@ -15,27 +15,23 @@ dialog{background:#121823;color:inherit;border:1px solid var(--a);max-width:620p
 @media(max-width:900px){.split[data-v]{display:none}main{display:flex;flex-direction:column;height:auto}#mid{order:-1}}
 #ac{position:fixed;z-index:10;background:#161c26;border:1px solid var(--a);border-radius:4px;font:13px monospace;min-width:170px}
 #ac div{padding:3px 10px;cursor:pointer}#ac div.on{background:var(--a);color:#000}
+#sd{width:96vw;max-width:96vw;height:92vh;padding:8px}#sv{overflow:auto;height:calc(100% - 44px)}
+#sv rect{fill:#fdf8c8;stroke:#8a8660}#sv text{fill:#222;font:11px system-ui}#sv path{fill:none;stroke:#8fa3bf;marker-start:url(#ar)}#sv path.hot{stroke:#ff9d2e;stroke-width:2.5}#sv path.dim{opacity:.08}
 </style>
-<header><h1>SHADOW TRACE</h1><button onclick="help.showModal()">How to play</button><button onclick="final.showModal()">Final report</button></header>
+<header><h1>SHADOW TRACE</h1><button onclick="help.showModal()">How to play</button><button id="sb">Schema</button><a href="https://github.com/Denis-Kokhanchuk/DATA-HUNT" target="_blank" rel="noopener">GitHub</a><button onclick="final.showModal()">Final report</button></header>
 <main><section><h3>Database</h3><div id="db">Loading…</div></section>
 <div class="split" data-v="L" title="Drag to resize"></div>
-<section id="mid"><div id="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="sql" spellcheck="false" aria-label="SQL editor">SELECT case_code, title, objective FROM investigation_cases;</textarea></div><div class="split" id="hs" title="Drag to resize"></div>
+<section id="mid"><div id="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="sql" spellcheck="false" aria-label="SQL editor">SELECT name FROM sqlite_master WHERE type='table';</textarea></div><div class="split" id="hs" title="Drag to resize"></div>
 <p><button id="run" disabled>Run (Ctrl+Enter)</button> <button id="clr">Clear</button> <button id="full">Full screen</button> <span id="info"></span></p><div id="err" role="alert"></div><div id="out" style="overflow:auto"></div></section>
 <div class="split" data-v="R" title="Drag to resize"></div>
 <section><h3>Notebook</h3><select id="pg" aria-label="Page"></select> <button id="add">New</button> <button id="del">Delete</button><p><input id="ttl" aria-label="Page title" style="width:100%"><textarea id="note" aria-label="Note"></textarea></section></main>
 <dialog id="help"><h2>Your mission</h2>
-<p>A string of incidents has hit archives and businesses. You are the investigator. Use SQL to find:</p>
-<p><b>1. The name of the hacker group.<br>2. The full name of its founder.</b></p>
-<h3>How to investigate</h3>
-<ol><li>Read your cases and work through them in order:<br><code>SELECT case_code, title, briefing, objective FROM investigation_cases;</code></li>
-<li>Explore the tables on the left. Click a table to see its fields.</li>
-<li>Follow the clues across incidents, witnesses, suspects, documents and aliases. Connect tables with JOIN.</li>
-<li>Check every claim. There are false leads: a rumor, a repost or a single mention is not proof. Look for several independent verified records.</li>
-<li>Write your findings in the Notebook. It saves automatically in this browser.</li>
-<li>When you are sure, open <b>Final report</b> and enter both answers.</li></ol>
+<p>On <b>17 May 2025, around 23:40</b>, the <b>Harbor Archive</b> was breached. That is all you know.</p>
+<p>Follow the trail yourself and find <b>the hacker group’s name</b> and <b>its founder’s full name</b>. Each record can point to the next. Rumors can lie. Use <b>Schema</b> to see how tables connect.</p>
 <p><b>Tips:</b> Ctrl+Enter runs a query. Enter or Tab accepts a word suggestion. Drag the dividers to resize panels, or use Full screen for wide results.</p>
 <p>All people and events in this game are fictional.</p>
 <form method="dialog"><button>Start investigating</button></form></dialog>
+<dialog id="sd"><button onclick="sd.close()">Close</button> <button id="zo">−</button> <button id="zi">+</button> Point at a table to highlight its links.<div id="sv"></div></dialog>
 <dialog id="final"><h2>Final report</h2><input id="g" placeholder="Hacker group name"><input id="f" placeholder="Founder’s full name"><p id="res" role="status"></p><button id="sub">Submit</button> <button onclick="final.close()">Close</button></dialog>
 <link rel="icon" href="data:,"><script src="sql-wasm.js"></script><script>
 const $=id=>document.getElementById(id),E=s=>String(s??'NULL').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
@@ -79,5 +75,17 @@ $('sql').addEventListener('keydown',e=>{if(ac.hidden)return;if(e.ctrlKey||e.meta
 if(e.key=='ArrowDown'||e.key=='ArrowUp'){sel=(sel+(e.key=='ArrowDown'?1:items.length-1))%items.length;draw()}else if(e.key=='Enter'||e.key=='Tab')pick(sel);else if(e.key=='Escape'){close();e.stopPropagation()}else{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))close();return}e.preventDefault()});
 ac.onmousedown=e=>{e.preventDefault();if(e.target.dataset.i)pick(+e.target.dataset.i)};
 $('sql').addEventListener('blur',close);$('sql').addEventListener('click',close);$('sql').addEventListener('scroll',close);$('clr').addEventListener('click',close);
-try{if(!localStorage.seenHelp){help.showModal();localStorage.seenHelp=1}}catch{}
+try{if(!localStorage.seenStory){help.showModal();localStorage.seenStory=1}}catch{}
+let zoom=1,size;
+function schema(){const T={};q("select name from sqlite_master where type='table' order by name").forEach(([n])=>T[n]={n,c:q(`pragma table_info(${n})`),f:q(`pragma foreign_key_list(${n})`)});
+const lv=(n,seen=[])=>Math.max(0,...T[n].f.filter(f=>f[2]!=n&&!seen.includes(f[2])).map(f=>1+lv(f[2],[...seen,n])));
+const y={};let H=0,W=0;Object.values(T).forEach(t=>{const l=lv(t.n);t.x=10+l*290;t.y=y[l]||10;y[l]=t.y+t.c.length*15+40;H=Math.max(H,y[l]);W=Math.max(W,t.x+220)});
+const row=(t,c)=>t.y+32+15*t.c.findIndex(r=>r[1]==c);let paths='',boxes='';
+for(const t of Object.values(T)){const fk=t.f.map(f=>f[3]);for(const f of t.f){const p=T[f[2]],x1=p.x+200,y1=row(p,f[4]),x2=t.x,y2=row(t,f[3]);paths+=`<path data-a="${t.n}" data-b="${p.n}" d="M${x1} ${y1}C${x1+60} ${y1} ${x2-60} ${y2} ${x2} ${y2}"/>`}
+boxes+=`<g data-t="${t.n}"><rect x="${t.x}" y="${t.y}" width="200" height="${t.c.length*15+24}"/><text x="${t.x+100}" y="${t.y+16}" text-anchor="middle" style="font-weight:700">${t.n}</text>${t.c.map(c=>`<text x="${t.x+8}" y="${row(t,c[1])+4}">${c[5]?'🔑 ':fk.includes(c[1])?'↗ ':''}${c[1]}</text><text x="${t.x+192}" y="${row(t,c[1])+4}" text-anchor="end">${c[2]}</text>`).join('')}</g>`}
+size=[W,H];$('sv').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><marker id="ar" markerWidth="8" markerHeight="8" refX="0" refY="4" orient="auto"><path d="M7 0L0 4L7 8" style="marker-start:none"/></marker></defs>${paths}${boxes}</svg>`;
+const hot=n=>$('sv').querySelectorAll('path[data-a]').forEach(p=>{const on=n&&(p.dataset.a==n||p.dataset.b==n);p.classList.toggle('hot',!!on);p.classList.toggle('dim',!!n&&!on)});
+$('sv').onmouseover=e=>hot(e.target.closest('g')?.dataset.t)}
+const zm=k=>{zoom=Math.max(.4,Math.min(2,zoom*k));const v=$('sv').querySelector('svg');v.setAttribute('width',size[0]*zoom);v.setAttribute('height',size[1]*zoom)};
+$('sb').onclick=()=>{if(!db)return;schema();zoom=1;$('sd').showModal()};$('zi').onclick=()=>zm(1.25);$('zo').onclick=()=>zm(.8);
 </script></html>

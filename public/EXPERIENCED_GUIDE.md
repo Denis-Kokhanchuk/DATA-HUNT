@@ -1,4 +1,3 @@
 # Experienced guide
-No walkthrough. Rank claims by independent verified sources, build timelines with window functions, and trace identities across aliases.
-
-Expert challenges (optional): find the longest gap between calls per number; follow money across accounts with a recursive CTE; find people linked to three or more cases.
+Story: on 17 May 2025, around 23:40, the Harbor Archive was breached. That is all you know. Find the hacker group’s name and its founder’s full name.
+No hints.
